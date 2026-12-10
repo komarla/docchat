@@ -4,7 +4,11 @@ import fs from 'node:fs';
 
 const SHOTS = process.env.SHOTS_DIR ?? '/tmp/docchat-shots';
 fs.mkdirSync(SHOTS, { recursive: true });
-const shot = (p: Page, name: string) => p.screenshot({ path: path.join(SHOTS, name + '.png') });
+const shot = async (p: Page, name: string) => {
+  await p.addStyleTag({ content: 'nextjs-portal { display: none !important; }' }); // hide the dev-only Next.js badge
+  await p.waitForTimeout(450); // let enter animations finish
+  await p.screenshot({ path: path.join(SHOTS, name + '.png') });
+};
 const email = `e2e${Date.now()}@test.dev`;
 const PASSWORD = 'correct-horse-battery';
 
