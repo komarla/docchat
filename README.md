@@ -21,6 +21,8 @@ npm install && npm test
 
 ## How it works
 
+Full decision log with alternatives and trade-offs: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ```
 Browser → Next.js (proxies /api) → Express → Postgres + pgvector
                                      └─ in-process worker: extract → chunk → embed
