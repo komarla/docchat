@@ -68,10 +68,13 @@ export async function answerQuestion(
   c: pg.PoolClient, question: string, history: { role: string; content: string }[],
 ): Promise<Answer> {
   const query = await standalone(question, history);
-  const hits = isOverviewQuestion(question) ? await overview(c) : await retrieve(c, query, 8);
-  // Cheap gate: nothing remotely related -> don't even ask the model.
+  let hits = isOverviewQuestion(question) ? await overview(c) : await retrieve(c, query, 8);
+  // Weak retrieval: the question may be vague or broad ("key points", "what does it say") rather than
+  // out of scope. Fall back to each document's opening passages and let the model decide; it must
+  // still return found=false when unsupported, and every quote is verified below.
   if (!hits.length || (Math.max(...hits.map((h) => h.sim)) < MIN_SIM && !hits.some((h) => h.lexical)))
-    return { text: REFUSAL, citations: [], refused: true, droppedUnverified: 0 };
+    hits = await overview(c);
+  if (!hits.length) return { text: REFUSAL, citations: [], refused: true, droppedUnverified: 0 };
 
   const byId = new Map<string, Hit>();
   const sources = hits.map((h, i) => {
