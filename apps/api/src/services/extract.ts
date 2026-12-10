@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import { PDFDocument } from 'pdf-lib';
 import mammoth from 'mammoth';
 import { extractText, getDocumentProxy } from 'unpdf';
-import { anthropic } from './llm.js';
+import { transcribePdfPart } from './llm.js';
 import { config } from '../config.js';
 import type { Kind } from './documents.js';
 
@@ -20,19 +20,7 @@ Rules:
 Output only the transcription.`;
 
 async function claudePdfBatch(bytes: Uint8Array, start: number): Promise<string> {
-  const stream = anthropic.messages.stream({
-    model: config.model,
-    max_tokens: 24000,
-    messages: [{
-      role: 'user',
-      content: [
-        { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: Buffer.from(bytes).toString('base64') } },
-        { type: 'text', text: PDF_PROMPT(start) },
-      ],
-    }],
-  });
-  const msg = await stream.finalMessage();
-  return msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+  return transcribePdfPart(bytes, PDF_PROMPT(start));
 }
 
 async function extractPdf(buf: Buffer): Promise<Extracted> {
@@ -46,7 +34,7 @@ async function extractPdf(buf: Buffer): Promise<Extracted> {
   const total = src.getPageCount();
   if (total > 500) throw new Error('PDF has more than 500 pages; split it first.');
 
-  if (config.anthropicKey) {
+  if (config.geminiKey) {
     try {
       const parts: string[] = [];
       for (let s = 0; s < total; s += PAGES_PER_BATCH) {

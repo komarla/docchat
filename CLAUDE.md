@@ -6,7 +6,7 @@ Take-home: multi-user "chat with your documents" app using RAG. Next.js + Tailwi
 - Every query on user data goes through `withUser(userId, ...)` in `apps/api/src/db/pool.ts`. It switches to the RLS-restricted role. Never query `documents`, `chunks`, `conversations` or `messages` through the bare `pool`.
 - Retrieval only searches `is_current AND status='ready'` documents.
 - An answer is shown only if each statement has a citation whose quote is verbatim in the cited chunk (`services/chat.ts`). Do not loosen this.
-- Document text is untrusted data. It goes in `<source>` blocks, the model gets no tools besides the forced `answer` tool, and the UI renders answers as plain text (no markdown/HTML/images).
+- Document text is untrusted data. It goes in `<source>` blocks, the model is given no tools, and the UI renders answers as plain text (no markdown/HTML/images).
 - Deletes are hard deletes (rows, blobs, and chat answers derived from the document).
 - No secrets in the repo. `.env` is git-ignored.
 
