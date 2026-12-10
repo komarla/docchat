@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { generateJson, generateText } from './llm.js';
 import { config } from '../config.js';
-import { retrieve, type Hit } from './retrieval.js';
+import { retrieve, overview, isOverviewQuestion, type Hit } from './retrieval.js';
 
 export interface Citation {
   n: number; chunkId: string; documentId: string; documentName: string;
@@ -68,7 +68,7 @@ export async function answerQuestion(
   c: pg.PoolClient, question: string, history: { role: string; content: string }[],
 ): Promise<Answer> {
   const query = await standalone(question, history);
-  const hits = await retrieve(c, query, 8);
+  const hits = isOverviewQuestion(question) ? await overview(c) : await retrieve(c, query, 8);
   // Cheap gate: nothing remotely related -> don't even ask the model.
   if (!hits.length || (Math.max(...hits.map((h) => h.sim)) < MIN_SIM && !hits.some((h) => h.lexical)))
     return { text: REFUSAL, citations: [], refused: true, droppedUnverified: 0 };

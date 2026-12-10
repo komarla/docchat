@@ -37,3 +37,23 @@ export async function retrieve(c: pg.PoolClient, query: string, k = 8): Promise<
     page: x.page, content: x.content, sim: Number(x.sim), lexical: x.lexical,
   }));
 }
+
+/** Overview-style questions ("what's in my doc?", "summarise") have no topic words to match on. */
+export const isOverviewQuestion = (q: string) =>
+  /\b(summar\w*|overview|describe|tell me about|what('s| is| are) (in|inside|the (info|information|content|contents)|this|my|these)|(info|information|content|contents) (in|of|about|on)|about (the|this|my|these) (doc|document|file|pdf)s?)\b/i.test(q);
+
+/** The opening passages of every current, ready document (capped), for overview questions. */
+export async function overview(c: pg.PoolClient, perDoc = 4, max = 16): Promise<Hit[]> {
+  const r = await c.query(
+    `SELECT * FROM (
+       SELECT c.id, c.document_id, d.name, d.version, c.page, c.content, c.ord,
+              row_number() OVER (PARTITION BY c.document_id ORDER BY c.ord) AS rn
+       FROM chunks c JOIN documents d ON d.id=c.document_id AND d.is_current AND d.status='ready'
+     ) t WHERE rn <= $1 ORDER BY name, ord LIMIT $2`,
+    [perDoc, max],
+  );
+  return r.rows.map((x) => ({
+    id: x.id, documentId: x.document_id, documentName: x.name, version: x.version,
+    page: x.page, content: x.content, sim: 1, lexical: true,
+  }));
+}

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { buildApp } from '../src/app.js';
 import { migrate, pool, withUser } from '../src/db/pool.js';
 import { processOne } from '../src/services/worker.js';
-import { retrieve } from '../src/services/retrieval.js';
+import { retrieve, overview, isOverviewQuestion } from '../src/services/retrieval.js';
 
 const app = buildApp();
 const agentFor = async (email: string) => {
@@ -97,5 +97,18 @@ describe('privacy, versions, deletion', () => {
     const docs = (await a.get('/api/documents')).body.filter((d: any) => d.name === 'rate.txt');
     expect(docs).toHaveLength(1);
     expect(docs[0].is_current).toBe(true);
+  });
+
+  it('overview questions bypass topic matching but still only see current versions', async () => {
+    expect(isOverviewQuestion('what is the info in my doc')).toBe(true);
+    expect(isOverviewQuestion('Summarise the document')).toBe(true);
+    expect(isOverviewQuestion('What is the refund window?')).toBe(false);
+    const a = request.agent(app);
+    await a.post('/api/auth/login').send({ email: A, password: 'correct-horse-battery' }).expect(200);
+    await ingest(a, 'notes.txt', 'Quarterly notes: budget approved for hiring two engineers.');
+    await ingest(a, 'notes.txt', 'Quarterly notes: budget approved for hiring five engineers.');
+    const hits = (await withUser(await userId(A), (c) => overview(c))).filter((h) => h.documentName === 'notes.txt');
+    expect(hits).toHaveLength(1);
+    expect(hits[0].content).toContain('five');
   });
 });
