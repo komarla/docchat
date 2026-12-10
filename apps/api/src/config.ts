@@ -14,6 +14,8 @@ export const config = {
   webOrigin: process.env.WEB_ORIGIN ?? 'http://localhost:3000',
   secureCookies: process.env.COOKIE_SECURE === 'true',
   maxUploadBytes: 25 * 1024 * 1024,
+  loginLimit: Number(process.env.LOGIN_RATE_LIMIT ?? 20),   // per IP per 15 min
+  signupLimit: Number(process.env.SIGNUP_RATE_LIMIT ?? 20), // per IP per hour
   maxDocsPerUser: 100,
   maxMessagesPerDay: 200,
 };

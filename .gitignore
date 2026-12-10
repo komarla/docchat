@@ -6,3 +6,6 @@ dist
 !.env.example
 uploads
 *.log
+tsconfig.tsbuildinfo
+e2e/test-results
+e2e/node_modules

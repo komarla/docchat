@@ -17,8 +17,9 @@ export function buildApp() {
   app.use(express.json({ limit: '50kb' }));
   app.use(cookieParser());
   // Auth endpoints: slow down credential stuffing.
-  app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60_000, limit: 20 }));
-  app.use('/api/auth/signup', rateLimit({ windowMs: 60 * 60_000, limit: 20 }));
+  const tooMany = { error: 'Too many attempts. Please wait a few minutes and try again.' };
+  app.use('/api/auth/login', rateLimit({ windowMs: 15 * 60_000, limit: config.loginLimit, message: tooMany }));
+  app.use('/api/auth/signup', rateLimit({ windowMs: 60 * 60_000, limit: config.signupLimit, message: tooMany }));
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.use('/api/auth', auth);
   app.use('/api/documents', documents);
